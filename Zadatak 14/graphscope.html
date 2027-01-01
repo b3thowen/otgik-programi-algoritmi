@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GraphScope 84</title>
+<meta name="claude:search" content="Retro interaktivni prikaz algoritama na grafovima: Dijkstra, Belman–Ford, Prim i Kruskal korak po korak, uporedni prikaz i matematička objašnjenja sa dokazima.">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5efe1;--panel:#fffcf3;--ink:#262a4d;--dim:#6b6d8c;--line:#c9c3b4;--hot:#d9503f;--ok:#0f8575;--gold:#e9a81f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1a1c38;--panel:#242750;--ink:#f4ecd8;--dim:#a9abd0;--line:#4b4f80;--hot:#ff7d6b;--ok:#52d3b8;--gold:#ffc857}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1a1c38;--panel:#242750;--ink:#f4ecd8;--dim:#a9abd0;--line:#4b4f80;--hot:#ff7d6b;--ok:#52d3b8;--gold:#ffc857}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans",sans-serif;padding:20px}
+main{max-width:1100px;margin:auto}
+h1{font:40px/1.1 Righteous,sans-serif;margin:0}
+h2{font:20px Righteous,sans-serif;margin:0 0 6px}
+.pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.pick button{margin:0}select{font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:3px 6px}[data-v]{cursor:pointer}pre{white-space:pre-wrap;font-size:13px}#q{font-weight:600;color:var(--hot)}
+.bar{height:12px;margin:8px 0 16px;background:linear-gradient(var(--hot) 0 4px,transparent 0 6px,var(--gold) 0 9px,transparent 0 10px,var(--ok) 0)}
+button{font:600 14px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:20px;padding:6px 15px;margin:0 6px 8px 0;cursor:pointer;transition:.25s}
+button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+button:focus-visible,input:focus-visible,.e:focus-visible{outline:3px solid var(--gold)}
+.box{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:14px}
+#views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+svg{width:100%;display:block}
+.e{cursor:pointer}
+.e line{stroke:var(--line);stroke-width:2.5;transition:stroke .4s,stroke-width .4s,opacity .4s}
+.e line.hit{stroke:transparent;stroke-width:18}
+.e.tree line.v{stroke:var(--ok);stroke-width:6}
+.e.cur line.v{stroke:var(--hot);stroke-width:7}
+.e.off line.v{stroke-dasharray:2 8;opacity:.6}
+.e.off text{opacity:.3}
+text{fill:var(--ink);font:600 14px "IBM Plex Sans",sans-serif;text-anchor:middle;dominant-baseline:central}
+.w{paint-order:stroke;stroke:var(--panel);stroke-width:7}
+circle{fill:var(--panel);stroke:var(--ink);stroke-width:2.5;transition:fill .4s,stroke .4s}
+.done circle{fill:var(--ok);stroke:var(--ok)}
+.done .name{fill:var(--panel)}
+.val{fill:var(--gold);paint-order:stroke;stroke:var(--panel);stroke-width:5}
+.msg{min-height:3.2em;margin:6px 0 0}
+.stat{color:var(--dim);margin:0}
+.ctl{margin:14px 0}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.math{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.f{font:17px/1.9 Cambria,Georgia,serif;border-left:4px solid var(--gold);padding-left:12px;margin:8px 0}
+.wide{grid-column:1/-1}h3{font:600 15px "IBM Plex Sans",sans-serif;color:var(--ok);margin:14px 0 4px}ol{margin:4px 0;padding-left:20px}
+summary{cursor:pointer;font-weight:600;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="intro" role="button" tabindex="0" aria-label="Preskoči uvod">
+<div class="sig"><p class="big"></p><div class="bar" style="width:min(460px,80vw)"></div><p class="small"></p></div>
+<span class="skip">klikni za preskakanje</span>
+</div>
+<style>
+#intro{position:fixed;inset:0;z-index:50;background:var(--bg);cursor:pointer;transition:opacity .7s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .sig{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,Consolas,monospace;text-align:center}
+#intro p{margin:6px;color:var(--ink);padding:0 14px}
+#intro .big{font-size:clamp(26px,6vw,54px);min-height:1.6em}
+#intro .small{color:var(--ok)!important;font-size:15px;letter-spacing:4px;min-height:1.6em;white-space:pre}
+#intro .big{white-space:pre}
+#intro .skip{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));right:16px;color:var(--dim);font:12px monospace}
+</style>
+<script>
+(()=>{
+const box=document.getElementById("intro"),big=box.querySelector(".big"),small=box.querySelector(".small");
+const ABC="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const A="made by sara :)",B="b3thowen";
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let t=0,timer,gone=false;
+// slovo i se "zakljuca" kada t predje start + i*korak
+const mix=(s,start,step)=>[...s].map((ch,i)=>ch===" "||t>=start+i*step?ch:ABC[Math.random()*ABC.length|0]).join("");
+function tick(){
+ big.textContent=mix(A,20,3); small.textContent=mix(B,62,3); t++;
+ if(t>62+B.length*3){clearInterval(timer);setTimeout(close,1800)}
+}
+function close(){
+ if(gone)return;gone=true;clearInterval(timer);box.classList.add("out");
+ removeEventListener("keydown",key,true);
+ setTimeout(()=>box.remove(),750);
+}
+function key(e){e.preventDefault();e.stopPropagation();close()}
+box.onclick=close;addEventListener("keydown",key,true);
+if(still)t=999;
+tick();if(!still)timer=setInterval(tick,55);
+})();
+</script>
+<main>
+<h1>GraphScope 84</h1>
+<div class="bar"></div>
+<div class="box pick">
+<label>Algoritam <select id="a"></select></label>
+<label>Protivnik <select id="b"></select></label>
+<label>Start <select id="s"></select></label>
+<label>Cilj <select id="z"></select></label>
+<button id="rnd">Nove težine</button>
+<label><input type="checkbox" id="quiz"> Kviz: pogodi sledeći čvor</label>
+</div>
+<p id="q" aria-live="polite"></p><p id="sum"></p>
+<div id="views"></div>
+<div class="ctl">
+<input id="t" type="range" min="0" value="0" aria-label="Korak">
+<button id="prev">Nazad</button><button id="play">Pusti</button><button id="next">Napred</button>
+<span id="n" class="stat"></span>
+<p class="stat">Strelice pomeraju korak, razmak pušta animaciju. Klik na granu je briše ili vraća.</p>
+</div>
+<div id="math" class="math"></div>
+<section class="box" style="margin-top:14px"><h2>Teorija</h2>
+<p>Graf G = (V, E) sa težinama w. Stablo je povezan graf bez ciklusa i ima V − 1 grana. δ(s,v) je dužina najkraćeg puta.</p>
+<details><summary>Lema o rezu, osnova za Prima i Kruskala</summary><p>Neka je A deo nekog minimalnog stabla T, rez (S, V∖S) ne seče nijednu granu iz A, a e najlakša grana preko reza. Tada je A + e deo nekog minimalnog stabla.</p><p>Dokaz: ako je e u T, gotovo. Inače T + e ima ciklus koji rez preseca još bar jednom granom f, a f nije u A. Važi w(e) ≤ w(f), pa je T′ = T + e − f stablo sa w(T′) ≤ w(T). Znači da je i T′ minimalno i sadrži A + e. ∎</p></details>
+<details><summary>Zašto minimalno stablo nije stablo najkraćih puteva</summary><p>Trougao: AB = 2, BC = 2, AC = 3. Minimalno stablo je AB + BC, pa je u njemu put od A do C dug 4. Direktna grana daje 3.</p></details>
+</section>
+</main>
+<script>
+const P={A:[45,170],B:[170,55],C:[170,285],D:[300,170],E:[320,42],F:[430,285],G:[440,100],H:[560,190]};
+const V=Object.keys(P);
+const E=[["A","B",4],["A","C",2],["B","C",1],["B","E",7],["B","D",5],["C","D",8],["C","F",10],["D","E",3],["D","F",2],["D","G",6],["E","G",2],["F","H",5],["G","H",1],["F","G",4]];
+const INFO={
+"Dijkstra":{k:"d[s]=0, ostali ∞\nponavljaj: u = neobrađen sa min d\n  za svakog suseda v: relaksiraj(u,v)",x:"Negativne težine. Usmereno: s→a (2), s→b (3), b→a (−2). Algoritam zaključa d(a)=2, a tačno je 1.",f:"d(v) ← min( d(v), d(u) + w(u,v) )",c:"O((V + E) log V) sa binarnim hipom",h:"Dijkstra ga je smislio 1956, a objavio 1959."},
+"Belman–Ford":{k:"d[s]=0, ostali ∞\nponovi V−1 puta:\n  za svaku granu: relaksiraj",x:"Sporiji je. Negativna neusmerena grana je već negativan ciklus, pa najkraća šetnja ne postoji.",f:"V − 1 puta, za svaku granu: d(v) ← min( d(v), d(u) + w(u,v) )",c:"O(V · E)",h:"Šimbel 1955, Ford 1956, Mur 1957, Belman 1958. Radi i sa negativnim granama u usmerenom grafu, ako nema negativnog ciklusa."},
+"Prim":{k:"S = {s}\ndok S ≠ V:\n  dodaj najlakšu granu iz S",x:"Daje minimalno stablo, ali ne i najkraće puteve.",f:"Uzmi min w(u,v), gde je u ∈ S, v ∉ S",c:"O((V + E) log V) sa binarnim hipom",h:"Jarnik 1930, Prim 1957, Dijkstra 1959."},
+"Kruskal":{k:"sortiraj grane\nza svaku (u,v):\n  ako find(u)≠find(v): union i uzmi",x:"Na nepovezanom grafu daje šumu, a ne stablo.",f:"Po rastućem w: dodaj (u,v) ako je find(u) ≠ find(v)",c:"O(E log E)",h:"Kruskal 1956. Borůvka je sličan problem rešio 1926."}};
+let src="A",dst="H",score=0,tries=0,off=new Set(),runs=[],i=0,len=1,timer=null;
+const $=id=>document.getElementById(id);
+
+function run(alg){
+ const out=[],done=new Set(),tree=new Map(),d={},par={};
+ const live=E.map((e,k)=>k).filter(k=>!off.has(k));
+ let ops=0;
+ V.forEach(v=>{d[v]=Infinity;par[v]=v});
+ const add=(msg,cur,pick)=>out.push({msg,cur,pick,ops,done:new Set(done),tree:new Set(tree.values()),d:alg==="Kruskal"?null:{...d}});
+ const sum=()=>[...tree.values()].reduce((s,k)=>s+E[k][2],0);
+ const end=()=>alg==="Dijkstra"||alg==="Belman–Ford"?(d[dst]<Infinity?`Kraj. Najkraći put od ${src} do ${dst} je ${d[dst]}.`:`Kraj. Do ${dst} ne postoji put.`):`Kraj. Težina: ${sum()}.`+(tree.size<7?" Graf nije povezan.":"");
+ if(alg==="Kruskal"){
+  const find=v=>par[v]===v?v:find(par[v]);
+  add("Grane su sortirane po težini.");
+  [...live].sort((a,b)=>E[a][2]-E[b][2]).forEach(k=>{
+   const [a,b,w]=E[k],x=find(a),y=find(b);ops++;
+   if(x!==y){par[x]=y;tree.set(k,k);done.add(a).add(b);add(`Uzimam ${a}${b} (${w}).`,k)}
+   else add(`Preskačem ${a}${b} (${w}), pravi ciklus.`,k);
+  });
+ }else if(alg==="Belman–Ford"){
+  d[src]=0;done.add(src);add(`Krećem iz ${src}.`);
+  for(let r=1,changed=true;r<V.length&&changed;r++){
+   changed=false;
+   for(const k of live){
+    const [a,b,w]=E[k];ops++;let msg=`Prolaz ${r}: ${a}${b} ne menja ništa.`;
+    for(const [u,v] of [[a,b],[b,a]])if(d[u]+w<d[v]){d[v]=d[u]+w;tree.set(v,k);done.add(v);changed=true;msg=`Prolaz ${r}: d(${v}) = ${d[v]} preko ${u}.`}
+    add(msg,k);
+   }
+   if(!changed)add(`Prolaz ${r}: nema promena, algoritam staje.`);
+  }
+ }else{
+  d[src]=0;add(`Krećem iz ${src}.`);
+  while(true){
+   const u=V.filter(v=>!done.has(v)&&d[v]<Infinity).sort((a,b)=>d[a]-d[b])[0];
+   if(!u)break;
+   done.add(u);add(`Biram ${u}, vrednost ${d[u]}.`,tree.get(u),u);
+   for(const k of live){
+    const [a,b,w]=E[k],v=a===u?b:b===u?a:null;
+    if(!v||done.has(v))continue;
+    const nd=alg==="Dijkstra"?d[u]+w:w;ops++;
+    if(nd<d[v]){d[v]=nd;tree.set(v,k);add(`Novo za ${v}: ${nd}.`,k)}
+    else add(`${u}${v} ne popravlja ${v}.`,k);
+   }
+  }
+  for(const [v] of tree)if(!done.has(v))tree.delete(v);
+ }
+ add(end());
+ if(alg==="Dijkstra"||alg==="Prim"){
+  out.forEach(f=>f.tree=new Set([...f.tree].filter(k=>f.done.has(E[k][0])&&f.done.has(E[k][1]))));
+ }
+ return out;
+}
+
+function svg(){
+ return `<svg viewBox="0 0 600 340">`+E.map(([a,b,w],k)=>{
+  const [x,y]=P[a],[X,Y]=P[b],at=`x1="${x}" y1="${y}" x2="${X}" y2="${Y}"`;
+  return `<g class="e" data-k="${k}" tabindex="0" role="button" aria-label="Grana ${a}${b}"><line class="v" ${at}/><line class="hit" ${at}/><text class="w" x="${x+(X-x)*.4}" y="${y+(Y-y)*.4}">${w}</text></g>`;
+ }).join("")+V.map(v=>{const [x,y]=P[v];return `<g data-v="${v}"><circle cx="${x}" cy="${y}" r="19"/><text class="name" x="${x}" y="${y}">${v}</text><text class="val" x="${x}" y="${y-31}"></text></g>`}).join("")+`</svg>`;
+}
+const DOC={
+"Dijkstra":{
+problem:"Dat je težinski graf G = (V, E), w(e) ≥ 0, i start s. Za svaki čvor v tražimo δ(s,v), dužinu najkraćeg puta od s do v.",
+ideja:"Pohlepni pristup. Čuvamo skup S čvorova čija je udaljenost konačna. U svakom koraku u S ulazi najbliži preostali čvor. Zamisli vodu koja se iz s širi kroz cevi: čvorove kvasi redom po udaljenosti.",
+koraci:["Postavi d(s) = 0, a za ostale d(v) = ∞. Skup S je prazan.","Izaberi čvor u van S sa najmanjim d(u). Ako je d(u) = ∞, kraj.","Dodaj u u S.","Za svakog suseda v van S: ako je d(u) + w(u,v) < d(v), upiši novu vrednost i zapamti prethodnika u.","Vrati se na korak 2."],
+teorema:"Ako su sve težine nenegativne, u trenutku kada u uđe u S važi d(u) = δ(s,u).",
+dokaz:["Lema: svaka konačna vrednost d(v) je dužina nekog puta od s do v, pa uvek važi d(v) ≥ δ(s,v).","Pretpostavimo suprotno i neka je u prvi čvor koji ulazi u S sa d(u) > δ(s,u). Očigledno u ≠ s.","Uzmimo najkraći put od s do u. Neka je y prvi čvor na njemu van S, a x njegov prethodnik (x je u S).","Kako je u prvi loš čvor, d(x) = δ(s,x). Pri ubacivanju x relaksirana je grana xy, pa je d(y) = δ(s,y).","Deo puta od y do u ima nenegativnu dužinu, pa je δ(s,y) ≤ δ(s,u).","Zato d(y) ≤ δ(s,u) < d(u). Tada bi u koraku 2 bio izabran y, a ne u. Kontradikcija. ∎"],
+slozenost:"Sa nizom: V puta tražimo minimum (ukupno O(V²)) i najviše 2E puta relaksiramo, dakle O(V² + E) = O(V²). Sa binarnim hipom O((V + E) log V), a sa Fibonačijevim O(E + V log V). Za retke grafove bolji je hip, za guste niz."},
+"Belman–Ford":{
+problem:"Isti problem kao kod Dijkstre, ali u usmerenom grafu težine smeju biti negativne. Negativan ciklus dostižan iz s znači da najkraći put ne postoji.",
+ideja:"Nema pohlepnog izbora. Sve grane relaksiramo iznova, i posle k prolaza tačni su bar svi najkraći putevi sa najviše k grana.",
+koraci:["Postavi d(s) = 0, a za ostale d(v) = ∞.","Ponovi najviše V − 1 puta: relaksiraj svaku granu.","Ako u celom prolazu nema promene, možeš stati ranije.","Još jedan prolaz: ako se neka vrednost i dalje smanjuje, postoji negativan ciklus. Prikaz ovaj korak preskače jer su težine pozitivne."],
+teorema:"Ako nema dostižnog negativnog ciklusa, posle V − 1 prolaza važi d(v) = δ(s,v) za svaki v.",
+dokaz:["Tvrdnja P(k): posle k prolaza d(v) nije veće od dužine bilo kog puta od s do v sa najviše k grana.","Baza k = 0: jedini takav put je prazan, a d(s) = 0.","Korak: put sa k + 1 granom je put P do u sa k grana i grana uv. Po P(k) važi d(u) ≤ w(P). U sledećem prolazu relaksira se uv, pa d(v) ≤ d(u) + w(u,v) ≤ w(P) + w(u,v).","Bez negativnih ciklusa postoji najkraći put koji je prost, sa najviše V − 1 grana. Uz d(v) ≥ δ(s,v) sledi jednakost. ∎"],
+slozenost:"Najviše V − 1 prolaza po E grana: O(V · E). Ako se stane posle prvog prolaza bez promene, najbolji slučaj je O(E)."},
+"Prim":{
+problem:"Dat je povezan neusmeren težinski graf. Tražimo minimalno pokrivajuće stablo: V − 1 grana koje povezuju sve čvorove uz najmanju ukupnu težinu.",
+ideja:"Raste jedno stablo. Uvek mu dodajemo najjeftiniju granu koja vodi do novog čvora.",
+koraci:["Izaberi proizvoljan start, to je početno stablo.","Za svaki čvor van stabla pamti najlakšu granu ka stablu.","Dodaj čvor sa najlakšom takvom granom, zajedno sa tom granom.","Osveži vrednosti njegovih suseda.","Ponavljaj dok svi dostižni čvorovi ne uđu u stablo."],
+teorema:"Primov algoritam na povezanom grafu daje minimalno pokrivajuće stablo.",
+dokaz:["Invarijanta: izabrane grane A sadržane su u nekom minimalnom stablu.","Baza: prazan skup je deo svakog stabla.","Korak: neka je S skup čvorova stabla. Rez (S, V∖S) ne seče grane iz A, a algoritam bira najlakšu granu e preko reza. Po lemi o rezu (dole) i A + e je deo minimalnog stabla.","Posle V − 1 koraka A povezuje sve čvorove, pa je A minimalno stablo. ∎"],
+slozenost:"Sa nizom O(V²), što je dobro za guste grafove. Sa binarnim hipom: V vađenja minimuma i najviše E smanjenja ključa, ukupno O(E log V)."},
+"Kruskal":{
+problem:"Isti problem kao kod Prima: minimalno pokrivajuće stablo. Na nepovezanom grafu dobija se minimalna pokrivajuća šuma.",
+ideja:"Raste šuma. Grane uzimamo od najlakše, a preskačemo one koje bi zatvorile ciklus.",
+koraci:["Svaki čvor je posebna komponenta.","Sortiraj grane po težini, neopadajuće.","Za granu uv proveri komponente (find).","Ako su različite, uzmi granu i spoji ih (union). Inače je preskoči.","Stani posle V − 1 uzetih grana ili kada ponestane grana. Prikaz pregleda sve grane."],
+teorema:"Kruskalov algoritam na povezanom grafu daje minimalno pokrivajuće stablo.",
+dokaz:["Rezultat je stablo: nema ciklusa po konstrukciji. Kada bi ostale dve komponente, neka grana grafa bi ih spajala, a takva nije mogla biti odbačena.","Invarijanta: izabrane grane A sadržane su u nekom minimalnom stablu.","Neka se uzima e = uv i neka je S komponenta čvora u. Rez (S, V∖S) ne seče A. Svaka lakša grana je već obrađena i oba kraja su joj u istoj komponenti, pa ne seče rez.","Zato je e najlakša grana reza i po lemi o rezu A + e ostaje deo minimalnog stabla. ∎"],
+slozenost:"Sortiranje O(E log E), a union-find operacije skoro linearno, O(E α(V)). Kako je E < V², ukupno O(E log V). Sortiranje je usko grlo."}};
+function explain(a,n){
+ const x=DOC[a],i=INFO[a],ol=l=>"<ol>"+l.map(t=>`<li>${t}</li>`).join("")+"</ol>";
+ const trace=runs[n].map(f=>f.msg).filter(m=>/^(Krećem|Grane|Biram|Uzimam|Preskačem|Kraj)|d\(|nema promena/.test(m));
+ return `<section class="box"><h2>${a}</h2><h3>Problem</h3><p>${x.problem}</p><h3>Ideja</h3><p>${x.ideja}</p><h3>Algoritam</h3>${ol(x.koraci)}<div class="f">${i.f}</div><pre>${i.k}</pre><h3>Primer na ovom grafu</h3>${ol(trace)}<h3>Teorema</h3><p><b>${x.teorema}</b></p><h3>Dokaz</h3>${x.dokaz.map(t=>`<p>${t}</p>`).join("")}<h3>Složenost</h3><p>${x.slozenost}</p><h3>Gde zakazuje</h3><p>${i.x}</p><h3>Istorija</h3><p>${i.h}</p></section>`;
+}
+function versus(a,b){
+ if(isPath(a)!==isPath(b))return `${a} i ${b} rešavaju različite probleme: jedan traži najkraće puteve iz starta, a drugi najjeftinije povezivanje svih čvorova. Stabla koja dobiju mogu se razlikovati (vidi primer trougla dole).`;
+ return isPath(a)?"Oba daju iste udaljenosti na nenegativnim težinama. Dijkstra je brži, jer svaki čvor obrađuje jednom. Belman–Ford je sporiji, ali u usmerenom grafu podnosi negativne grane i otkriva negativan ciklus.":"Oba daju stablo iste ukupne težine. Ako su sve težine različite, stablo je jedinstveno, pa je isto. Prim širi jedno stablo i pogodan je za guste grafove, a Kruskal spaja šumu i pogodan je za retke ili unapred sortirane grane.";
+}
+function draw(){
+ chosen().forEach((alg,n)=>{
+  const f=runs[n][Math.min(i,runs[n].length-1)],box=$("views").children[n];
+  box.querySelectorAll(".e").forEach(g=>{const k=+g.dataset.k;g.setAttribute("class","e "+(off.has(k)?"off":f.cur===k?"cur":f.tree.has(k)?"tree":""))});
+  box.querySelectorAll("[data-v]").forEach(g=>{const v=g.dataset.v;g.setAttribute("class",f.done.has(v)?"done":"");g.querySelector(".val").textContent=f.d?(f.d[v]<Infinity?f.d[v]:"∞"):""});
+  box.querySelector(".msg").textContent=f.msg;
+  box.querySelector(".stat").textContent=`Proverene grane: ${f.ops}`;
+ });
+ $("t").max=len-1;$("t").value=i;$("n").textContent=`Korak ${i} od ${len-1}`;
+}
+function stop(){clearInterval(timer);timer=null;$("play").textContent="Pusti"}
+function go(j){i=Math.max(0,Math.min(len-1,j));draw()}
+function load(){
+ stop();
+ const algs=chosen();
+ score=tries=0;$("q").textContent="";
+ runs=algs.map(run);len=Math.max(...runs.map(r=>r.length));i=0;
+ $("views").innerHTML=algs.map(a=>`<section class="box"><h2>${a}</h2>${svg()}<p class="msg"></p><p class="stat"></p></section>`).join("");
+ $("math").innerHTML=(algs.length>1?`<section class="box wide"><h2>${algs[0]} protiv ${algs[1]}</h2><p>${versus(...algs)}</p></section>`:"")+algs.map(explain).join("");
+ $("sum").textContent=algs.length<2?"":"Ukupno provera: "+algs.map((a,n)=>`${a} ${runs[n].at(-1).ops}`).join(", ")+(isPath(algs[0])!==isPath(algs[1])?". Pažnja: rešavaju različite probleme, pa brojke nisu fer poređenje.":".");
+ draw();
+}
+function play(){
+ if(timer)return stop();
+ if(i===len-1)go(0);
+ $("play").textContent="Pauza";
+ timer=setInterval(()=>{advance();if(i===len-1)stop()},800);
+}
+const chosen=()=>[...new Set([$("a").value,$("b").value].filter(Boolean))];
+const isPath=a=>a==="Dijkstra"||a==="Belman–Ford";
+const opt=(id,list,val)=>{$(id).innerHTML=list.map(x=>`<option value="${x}">${x||"niko"}</option>`).join("");$(id).value=val};
+opt("a",Object.keys(INFO),"Dijkstra");opt("b",["",...Object.keys(INFO)],"Belman–Ford");opt("s",V,src);opt("z",V,dst);
+["a","b","s","z"].forEach(id=>$(id).onchange=()=>{src=$("s").value;dst=$("z").value;load()});
+$("rnd").onclick=()=>{E.forEach(e=>e[2]=1+Math.floor(Math.random()*9));load()};
+$("quiz").onchange=load;
+function asking(){const f=runs[0][i+1];return $("quiz").checked&&f&&f.pick&&f.pick!==src}
+function advance(){
+ if(asking()){stop();$("q").textContent="Koji čvor algoritam bira sledeći? Klikni na njega.";return}
+ go(i+1);
+}
+function guess(v){
+ const now=runs[0][i],next=runs[0][i+1];tries++;
+ if(!now.done.has(v)&&now.d[v]===next.d[next.pick]){score++;go(i+1);$("q").textContent=`Tačno${v!==next.pick?" (izjednačeno, program bira "+next.pick+")":""}. Rezultat: ${score}/${tries}`}
+ else $("q").textContent=`Nije ${v}. Pogledaj vrednosti iznad čvorova. Rezultat: ${score}/${tries}`;
+}
+function toggle(t){const n=t.closest("[data-v]");if(n&&asking())return guess(n.dataset.v);const g=t.closest(".e");if(!g)return;const k=+g.dataset.k;off.has(k)?off.delete(k):off.add(k);load()}
+$("views").onclick=e=>toggle(e.target);
+document.onkeydown=e=>{
+ if(e.key==="Enter")return toggle(e.target);
+ if(e.target.matches("input,button,summary,select"))return;
+ if(e.key==="ArrowRight"){stop();advance()}
+ if(e.key==="ArrowLeft"){stop();go(i-1)}
+ if(e.key===" "){e.preventDefault();play()}
+};
+$("t").oninput=e=>{stop();go(+e.target.value)};
+$("prev").onclick=()=>{stop();go(i-1)};
+$("next").onclick=()=>{stop();advance()};
+$("play").onclick=play;
+load();
+</script>
+</body>
+</html>
